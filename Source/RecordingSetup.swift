@@ -228,7 +228,7 @@ final class RecordingSetupController: NSObject, NSWindowDelegate {
         self.willSelect=willSelect;self.didSelect=didSelect
         window=NSWindow(contentRect:NSRect(x:0,y:0,width:430,height:430),styleMask:[.titled,.closable],backing:.buffered,defer:false)
         super.init()
-        window.title=L("轻截 · 屏幕录制");window.isReleasedWhenClosed=false;window.delegate=self;window.center()
+        window.title=L("LightCapture · 屏幕录制");window.isReleasedWhenClosed=false;window.delegate=self;window.center()
         let root=NSStackView();root.orientation = .vertical;root.alignment = .leading;root.spacing=14;root.translatesAutoresizingMaskIntoConstraints=false
         let content=window.contentView!;content.addSubview(root)
         NSLayoutConstraint.activate([root.leadingAnchor.constraint(equalTo:content.leadingAnchor,constant:18),root.trailingAnchor.constraint(equalTo:content.trailingAnchor,constant:-18),root.topAnchor.constraint(equalTo:content.topAnchor,constant:18),root.bottomAnchor.constraint(equalTo:content.bottomAnchor,constant:-18)])
@@ -305,7 +305,7 @@ final class RecordingSetupController: NSObject, NSWindowDelegate {
     @objc func browse(){
         guard target != nil else{return}
         let panel=NSSavePanel();panel.title=L("视频保存位置");panel.allowedContentTypes=[.mpeg4Movie];panel.canCreateDirectories=true;panel.prompt=L("选择保存位置")
-        let formatter=DateFormatter();formatter.dateFormat="yyyyMMdd-HHmmss";panel.nameFieldStringValue=outputURL?.lastPathComponent ?? L("轻截录屏")+"-\(formatter.string(from:Date())).mp4"
+        let formatter=DateFormatter();formatter.dateFormat="yyyyMMdd-HHmmss";panel.nameFieldStringValue=outputURL?.lastPathComponent ?? L("LightCapture-Recording")+"-\(formatter.string(from:Date())).mp4"
         if let outputURL{panel.directoryURL=outputURL.deletingLastPathComponent()}else if let saved=UserDefaults.standard.string(forKey:"recordingFolder"){panel.directoryURL=URL(fileURLWithPath:saved,isDirectory:true)}else{panel.directoryURL=FileManager.default.urls(for:.moviesDirectory,in:.userDomainMask).first}
         if panel.runModal() == .OK,let url=panel.url{outputURL=url};refresh()
     }

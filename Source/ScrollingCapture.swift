@@ -261,7 +261,7 @@ final class ScrollingCaptureController:NSObject {
 
 extension App {
     func showDeviceControlHelp(){
-        message(L("需要设备控制权限"),L("请在「系统设置 → 隐私与安全 → 设备控制和数据访问」中允许轻截，再重新发起滚动截图。\n部分系统将此选项称为「辅助功能」。"),keepOnTop:true)
+        message(L("需要设备控制权限"),L("请在「系统设置 → 隐私与安全 → 设备控制和数据访问」中允许LightCapture，再重新发起滚动截图。\n部分系统将此选项称为「辅助功能」。"),keepOnTop:true)
         NSWorkspace.shared.open(URL(string:"x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!)
     }
     @objc func scrollingCapture(){
@@ -285,7 +285,7 @@ extension App {
                 return CGRect(x:screen.frame.minX,y:top-screen.frame.maxY,width:screen.frame.width,height:screen.frame.height).contains(rect)
             }) else{self.capturing=false;self.restoreScreenshotSurface(previous);self.message(L("滚动截图"),L("请在同一显示器内选择截图区域。"));return}
             let controller=ScrollingCaptureController(rect:rect){[weak self] image,note in
-                guard let self else{return};self.scrollCapture=nil;self.capturing=false;self.status.button?.image=NSImage(systemSymbolName:"viewfinder",accessibilityDescription:L("轻截"))
+                guard let self else{return};self.scrollCapture=nil;self.capturing=false;self.status.button?.image=NSImage(systemSymbolName:"viewfinder",accessibilityDescription:L("LightCapture"))
                 let png=image.flatMap{NSBitmapImageRep(cgImage:$0).representation(using:.png,properties:[:])}
                 let copied=self.finishScreenshot(png,restoring:previous,returnFocusTo:note == nil ? foreground:nil)
                 if image != nil && !copied && note == nil {self.message(L("滚动截图"),L("无法将截图复制到剪贴板。"))}

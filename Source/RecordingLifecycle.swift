@@ -13,7 +13,7 @@ enum RecordingFailure:LocalizedError {
     var errorDescription:String? {
         switch self {
         case .busy:return L("录屏尚未完成，请稍后重试。")
-        case .restartRequired:return L("无法确认旧录屏已停止。请退出轻截后重新打开，再开始录制。")
+        case .restartRequired:return L("无法确认旧录屏已停止。请退出LightCapture后重新打开，再开始录制。")
         case .startEnded:return L("录屏在启动期间已结束，请重新开始。")
         case .stopTimeout:return L("停止录屏超时，未确认视频已保存。")
         case .invalidFile:return L("录屏文件不完整或无法读取，未确认保存成功。")

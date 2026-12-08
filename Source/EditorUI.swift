@@ -141,7 +141,7 @@ extension App {
         window=ImageEditorWindow(contentRect:NSRect(x:0,y:0,width:Localizer.isEnglish ? 1248:1120,height:760),styleMask:[.titled,.closable,.miniaturizable,.resizable],backing:.buffered,defer:false)
         (window as? ImageEditorWindow)?.shortcut={ [weak self] key in self?.editorImageShortcut(key) ?? false }
         (window as? ImageEditorWindow)?.canShortcut={ [weak self] key in self?.canEditorImageShortcut(key) ?? false }
-        window.title=L("轻截 · 图片编辑器");window.minSize=NSSize(width:Localizer.isEnglish ? 1248:1092,height:560);window.center();window.delegate=self;window.isReleasedWhenClosed=false;window.appearance=NSAppearance(named:.aqua)
+        window.title=L("LightCapture · 图片编辑器");window.minSize=NSSize(width:Localizer.isEnglish ? 1248:1092,height:560);window.center();window.delegate=self;window.isReleasedWhenClosed=false;window.appearance=NSAppearance(named:.aqua)
         let root=NSStackView();root.orientation = .vertical;root.spacing=0;root.alignment = .leading;window.contentView=root
         func command(_ title:String,_ symbol:String,_ action:Selector)->NSButton {
             let b=EditorCommandButton(title:title,target:self,action:action);b.image=NSImage(systemSymbolName:symbol,accessibilityDescription:nil);b.bezelStyle = .regularSquare;b.isBordered=false;b.imagePosition = .imageAbove;b.font = .systemFont(ofSize:11);b.image=b.image?.withSymbolConfiguration(.init(pointSize:19,weight:.regular));b.toolTip=commandHint(action,title);b.setAccessibilityLabel(title)

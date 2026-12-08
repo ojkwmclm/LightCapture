@@ -50,7 +50,7 @@ When the image editor is the focused window, Command-V imports a clipboard image
 | Copy annotated image | ⇧⌘C |
 | Undo / redo | ⌘Z / ⇧⌘Z |
 
-Switch languages from the gear or app menu. System-owned dialogs follow macOS language settings.
+Choose Language from the quick-bar gear menu or the app menu: System Default, 简体中文 or English. Changes apply immediately and are remembered, preserving the current image, annotations and edit history. The app name remains LightCapture. System file-browser sidebars and permission dialogs follow macOS language settings.
 
 Hold **Control** and scroll the mouse wheel in the editor to zoom around the pointer (1%–400%). Without Control, the wheel scrolls normally.
 
@@ -73,7 +73,7 @@ The script generates the app in the repository directory for `arm64-apple-macos1
 In a macOS desktop session:
 
 ```sh
-LIGHTCAPTURE_TEST_OUTPUT=/tmp/lightcapture-selftest.png "./轻截 LightCapture.app/Contents/MacOS/LightCapture" --self-test --test-exit
+LIGHTCAPTURE_TEST_OUTPUT=/tmp/lightcapture-selftest.png "./LightCapture.app/Contents/MacOS/LightCapture" --self-test --test-exit
 ```
 
 Clipboard tests use an isolated named pasteboard and do not write to the system clipboard. Physical mouse behavior, permissions and recording audio need separate acceptance tests. See [validation scope](docs/VALIDATION.md).

@@ -25,7 +25,7 @@ enum RecordingAudio: Int, CaseIterable {
             default: allowed=false
             }
             guard allowed else {
-                throw NSError(domain:"LightCapture",code:3,userInfo:[NSLocalizedDescriptionKey:L("未获得麦克风权限。请在系统设置 → 隐私与安全性 → 麦克风中允许轻截，或选择电脑声音／不录声音。")])
+                throw NSError(domain:"LightCapture",code:3,userInfo:[NSLocalizedDescriptionKey:L("未获得麦克风权限。请在系统设置 → 隐私与安全性 → 麦克风中允许LightCapture，或选择电脑声音／不录声音。")])
             }
             guard AVCaptureDevice.default(for:.audio) != nil else{throw NSError(domain:"LightCapture",code:8,userInfo:[NSLocalizedDescriptionKey:L("未检测到可用麦克风，请连接音频设备或选择其他声音模式。")])}
         }

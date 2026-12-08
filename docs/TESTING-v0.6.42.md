@@ -18,8 +18,8 @@ Run on an Apple Silicon Mac with an interactive desktop and the required access 
 
 ```sh
 ./build.sh
-LIGHTCAPTURE_TEST_OUTPUT=/tmp/lightcapture-selftest.png "./轻截 LightCapture.app/Contents/MacOS/LightCapture" --self-test --test-exit
-"./轻截 LightCapture.app/Contents/MacOS/LightCapture" --reliability-tests
+LIGHTCAPTURE_TEST_OUTPUT=/tmp/lightcapture-selftest.png "./LightCapture.app/Contents/MacOS/LightCapture" --self-test --test-exit
+"./LightCapture.app/Contents/MacOS/LightCapture" --reliability-tests
 ```
 
 The final production code passed 57 self-test checks and 16 reliability groups. The latter use fake recording backends for failure/callback injection and real child processes for lock/process tests. They do not reproduce every ScreenCaptureKit failure. Synthetic permission tests do not grant or reset TCC permissions. Clipboard assertions use isolated pasteboards.

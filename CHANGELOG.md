@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.6.43 (local build)
+
+- Localize the language/system-default menu entries and image open/save/combine panel titles and action buttons; retain immediate language switching and saved preference.
+
+- Use LightCapture as the application name in both languages, including bundle, Finder/Dock, menus, window titles, permission guidance and recording filenames. Keep the bundle identifier and preferences unchanged.
+
 ## v0.6.42 (local build)
 
 - Isolate each recording session and delegate, roll back failed starts, ignore stale/duplicate callbacks, and bound start/stop/cleanup waits. An unconfirmed stop blocks another recording until restart.

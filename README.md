@@ -1,4 +1,4 @@
-# 轻截 LightCapture
+# LightCapture
 
 <p align="center"><img src="Assets/LightCapture.png" width="112" alt="LightCapture"></p>
 
@@ -21,9 +21,9 @@
 
 要求 **Apple Silicon（arm64）、macOS 15 或更新版本**，暂未提供或验证 Intel 构建。
 
-从 [Releases](https://github.com/ojkwmclm/LightCapture/releases) 下载 `LightCapture-v0.6.29-macOS-arm64.zip`，解压并将「轻截 LightCapture.app」放入应用程序目录。
+从 [Releases](https://github.com/ojkwmclm/LightCapture/releases) 下载 `LightCapture-v0.6.29-macOS-arm64.zip`，解压后将应用重命名为 `LightCapture.app`，再放入应用程序目录。
 
-当前发行包采用临时签名，尚未经过 Developer ID 签名或 Apple 公证，macOS 可能提示无法验证开发者。截图和录屏需要在「系统设置 → 隐私与安全 → 录屏与系统录音」允许轻截；麦克风录音还需麦克风权限。更新临时签名版本后可能需要重新登记授权。
+当前发行包采用临时签名，尚未经过 Developer ID 签名或 Apple 公证，macOS 可能提示无法验证开发者。截图和录屏需要在「系统设置 → 隐私与安全 → 录屏与系统录音」允许LightCapture；麦克风录音还需麦克风权限。更新临时签名版本后可能需要重新登记授权。
 
 开始录屏前先选择目标和 MP4 保存路径。开始后捕获栏收起，可从 Dock 唤回并点击停止，或使用菜单栏停止录屏。
 
@@ -35,7 +35,7 @@
 
 需要屏幕录制及辅助功能权限。捕获期间请勿操作目标页面或移动窗口；目标可在后台保持可见；移动目标窗口或遮挡滚动落点会停止捕获；请保持整个选区可见，局部遮挡也可能出现在截图中。无法可靠对齐时保留已拼接结果并提示。最多 80 段、40000 像素高度及 6000 万总像素，先到者为准。选区不足 100 × 100 点或跨显示器时不开始。
 
-本地 0.6.34 起，区域、窗口、全屏和滚动截图成功后直接复制到剪贴板，并自动显示快速捕获栏，不弹出提示或编辑器。可在目标应用按 ⌘V 粘贴；需要标注时可在轻截中从剪贴板导入。
+本地 0.6.34 起，区域、窗口、全屏和滚动截图成功后直接复制到剪贴板，并自动显示快速捕获栏，不弹出提示或编辑器。可在目标应用按 ⌘V 粘贴；需要标注时可在LightCapture中从剪贴板导入。
 
 本地 0.6.36 起默认单实例运行。再次启动会唤回已有实例；有选区、滚动截图或弹窗时保留当前操作，否则显示快速捕获栏。首次升级后请先完全退出所有旧实例。
 
@@ -54,7 +54,7 @@
 | 复制标注图片 | ⇧⌘C |
 | 撤销／重做 | ⌘Z／⇧⌘Z |
 
-语言可在齿轮菜单或应用菜单中切换，系统文件选择器和权限弹窗跟随 macOS 语言。
+在快速捕获栏的齿轮菜单或应用菜单中选择「语言」，可切换「跟随系统」「简体中文」或「English」。切换立即生效并自动记住选择，保留当前图片、标注和编辑历史；应用名称始终为 LightCapture。系统文件选择器的侧边栏及权限弹窗跟随 macOS 语言。
 
 编辑器内按住 **Control** 并滚动鼠标滚轮，可围绕指针位置缩放图片（1%–400%）；不按 Control 时仍为普通滚动。
 
@@ -72,12 +72,12 @@ chmod +x build.sh
 ./build.sh
 ```
 
-脚本生成「轻截 LightCapture.app」，默认目标 `arm64-apple-macos15.0`。依赖 AppKit、Vision、ScreenCaptureKit、AVFoundation、Carbon 系统框架。
+脚本生成「LightCapture.app」，默认目标 `arm64-apple-macos15.0`。依赖 AppKit、Vision、ScreenCaptureKit、AVFoundation、Carbon 系统框架。
 
 在具有桌面会话的 Mac 上运行自检，生成测试图片与 JSON 报告：
 
 ```sh
-LIGHTCAPTURE_TEST_OUTPUT=/tmp/lightcapture-selftest.png "./轻截 LightCapture.app/Contents/MacOS/LightCapture" --self-test --test-exit
+LIGHTCAPTURE_TEST_OUTPUT=/tmp/lightcapture-selftest.png "./LightCapture.app/Contents/MacOS/LightCapture" --self-test --test-exit
 ```
 
 剪贴板自检使用独立命名剪贴板，不写入系统剪贴板。真实鼠标、系统权限和录屏音频需单独验收，见 [验证范围](docs/VALIDATION.md)。
@@ -98,7 +98,7 @@ LightCapture 借鉴 FastStone Capture 的紧凑工作流程，为独立实现的
 故障注入测试（不使用真实剪贴板或录音）：
 
 ```sh
-"./轻截 LightCapture.app/Contents/MacOS/LightCapture" --reliability-tests
+"./LightCapture.app/Contents/MacOS/LightCapture" --reliability-tests
 ```
 
 显式运行 `--recording-smoke` 会创建测试窗口，依次测试四种声音模式，每种约 5 秒，并写入视频与 JSON。此测试包含真实麦克风采集；默认测试窗口不能用于判断电脑声音来源，因为程序排除自身声音。音频内容验收需独立测试声源。详细执行边界见 [0.6.42 测试记录](docs/TESTING-v0.6.42.md)。
