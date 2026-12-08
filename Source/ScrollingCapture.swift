@@ -75,6 +75,7 @@ struct ScrollStitcher {
     private(set) var totalHeight=0
     private(set) var count=0
     mutating func append(_ image:CGImage)throws->ScrollFrame.Match {
+        guard image.width<=40000,image.height<=40000,image.width<=60_000_000/max(1,image.height) else{throw ScrollCaptureError.limit}
         let next=try ScrollFrame(image)
         guard let previous else{self.previous=next;strips=[image];totalHeight=image.height;count=1;return .moved(image.height)}
         let match=previous.match(next)
@@ -118,7 +119,8 @@ final class ScrollingCaptureController:NSObject {
     let progress=NSTextField(labelWithString:"")
     let controls:NSPanel
     var stitcher=ScrollStitcher()
-    var process:Process?
+    var process:CaptureProcessJob?
+    var capturePending=false
     var scheduled:DispatchWorkItem?
     var finished=false
     var stopRequested=false
@@ -154,22 +156,38 @@ final class ScrollingCaptureController:NSObject {
         guard target != nil else{finish(note:L("没有找到可滚动的目标窗口。"));return}
         // Preserve the selected window ordering. Activating an application can
         // raise a different window belonging to the same process.
-        let mainTop=NSScreen.screens.first?.frame.maxY ?? 0
-        let cocoaRect=NSRect(x:rect.minX,y:mainTop-rect.maxY,width:rect.width,height:rect.height)
-        let size=controls.frame.size
-        // The controller must stay entirely outside the pixels being captured.
-        let candidates=NSScreen.screens.flatMap { screen -> [NSPoint] in
-            let v=screen.visibleFrame
-            return [NSPoint(x:v.minX,y:v.maxY-size.height),NSPoint(x:v.maxX-size.width,y:v.maxY-size.height),NSPoint(x:v.minX,y:v.minY),NSPoint(x:v.maxX-size.width,y:v.minY)]
-        }
-        if let origin=candidates.first(where:{!NSRect(origin:$0,size:size).intersects(cocoaRect)}) {
-            controls.setFrameOrigin(origin);controls.orderFrontRegardless()
-        }
-        // The menu-bar stop action remains available when no controller fits outside the selection.
+        showControls()
+        // Dock/reopen uses the same placement check; never force controls into the capture.
         progress.stringValue=L("准备滚动…")
         localMonitor=NSEvent.addLocalMonitorForEvents(matching:.keyDown){[weak self] e in if e.keyCode==53{self?.stop();return nil};return e}
         globalMonitor=NSEvent.addGlobalMonitorForEvents(matching:.keyDown){[weak self] e in if e.keyCode==53{self?.stop()}}
         later(0.25){self.captureFrame()}
+    }
+    static func controlsAreSafe(_ bounds:CGRect?,capture:CGRect)->Bool {
+        guard let bounds,!bounds.isEmpty else{return false}
+        return !bounds.intersects(capture)
+    }
+    private func controlsQuartzBounds()->CGRect? {
+        let info=CGWindowListCopyWindowInfo(.optionIncludingWindow,CGWindowID(controls.windowNumber)) as? [[String:Any]]
+        guard let b=info?.first?[kCGWindowBounds as String] as? NSDictionary else{return nil}
+        return CGRect(dictionaryRepresentation:b)
+    }
+    func showControls(){
+        controls.orderOut(nil)
+        guard !finished,!capturePending,process==nil else{return}
+        let size=controls.frame.size
+        for screen in NSScreen.screens {
+            let v=screen.visibleFrame
+            for point in [NSPoint(x:v.minX,y:v.maxY-size.height),NSPoint(x:v.maxX-size.width,y:v.maxY-size.height),NSPoint(x:v.minX,y:v.minY),NSPoint(x:v.maxX-size.width,y:v.minY)] {
+                controls.setFrameOrigin(point)
+                // Use WindowServer's actual Quartz bounds, including the title bar.
+                guard Self.controlsAreSafe(controlsQuartzBounds(),capture:rect) else{continue}
+                controls.orderFrontRegardless()
+                if Self.controlsAreSafe(controlsQuartzBounds(),capture:rect){return}
+                controls.orderOut(nil)
+            }
+        }
+        // No safe corner: Escape and the menu-bar Finish action remain available.
     }
     func later(_ delay:Double,_ action:@escaping()->Void){
         scheduled?.cancel();let task=DispatchWorkItem{[weak self] in guard self?.finished==false else{return};action()};scheduled=task
@@ -177,14 +195,22 @@ final class ScrollingCaptureController:NSObject {
     }
     func captureFrame(){
         guard !finished else{return}
+        capturePending=true;controls.orderOut(nil)
+        later(0.06){self.captureHiddenFrame()}
+    }
+    private func captureHiddenFrame(){
+        guard !finished else{return}
         guard targetUnchanged() else{finish(note:targetIssue);return}
         let url=FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString+".png")
-        let p=Process();p.executableURL=URL(fileURLWithPath:"/usr/sbin/screencapture");p.arguments=["-x","-R","\(Int(rect.minX)),\(Int(rect.minY)),\(Int(rect.width)),\(Int(rect.height))",url.path];p.standardError=FileHandle.nullDevice
-        process=p
-        p.terminationHandler={[weak self] task in DispatchQueue.main.async {
-            defer{try? FileManager.default.removeItem(at:url)}
-            guard let self,!self.finished else{return};self.process=nil
-            guard task.terminationStatus==0,let source=CGImageSourceCreateWithURL(url as CFURL,nil),let image=CGImageSourceCreateImageAtIndex(source,0,nil) else{self.finish(note:ScrollCaptureError.capture.localizedDescription);return}
+        let job=CaptureProcessJob(arguments:["-x","-R","\(Int(rect.minX)),\(Int(rect.minY)),\(Int(rect.width)),\(Int(rect.height))",url.path],url:url){[weak self] result in
+            guard let self,!self.finished else{return};self.process=nil;self.capturePending=false
+            let image:CGImage
+            switch result {
+            case .failure(let error):self.finish(note:error.localizedDescription);return
+            case .success(let data):
+                guard let source=CGImageSourceCreateWithData(data as CFData,nil),let decoded=CGImageSourceCreateImageAtIndex(source,0,nil) else{self.finish(note:ScrollCaptureError.capture.localizedDescription);return}
+                image=decoded
+            }
             do {
                 let match=try self.stitcher.append(image)
                 switch match {
@@ -196,11 +222,13 @@ final class ScrollingCaptureController:NSObject {
                 if self.stopRequested {self.finish();return}
                 if self.failedMatches>=2{self.finish(note:ScrollCaptureError.changed.localizedDescription);return}
                 if self.unchanged>=3{self.finish();return}
+                self.showControls()
                 if match == .uncertain {self.later(self.settleDelay){self.captureFrame()}}else{self.scroll()}
             }catch{self.finish(note:error.localizedDescription)}
-        }}
-        do{try p.run()}catch{process=nil;finish(note:error.localizedDescription)}
+        }
+        process=job;job.run()
     }
+
     func scroll(){
         guard !finished else{return}
         guard targetUnchanged() else{finish(note:targetIssue);return}
@@ -223,7 +251,7 @@ final class ScrollingCaptureController:NSObject {
     @objc func cancel(){finish(discard:true)}
     func finish(discard:Bool=false,note:String?=nil){
         guard !finished else{return};finished=true;scheduled?.cancel();scheduled=nil
-        if let process,process.isRunning {process.terminate()};process=nil
+        process?.cancel();process=nil
         if let localMonitor{NSEvent.removeMonitor(localMonitor)};if let globalMonitor{NSEvent.removeMonitor(globalMonitor)}
         localMonitor=nil;globalMonitor=nil;controls.close()
         let result=discard ? nil:stitcher.result();stitcher=ScrollStitcher()
@@ -232,6 +260,10 @@ final class ScrollingCaptureController:NSObject {
 }
 
 extension App {
+    func showDeviceControlHelp(){
+        message(L("需要设备控制权限"),L("请在「系统设置 → 隐私与安全 → 设备控制和数据访问」中允许轻截，再重新发起滚动截图。\n部分系统将此选项称为「辅助功能」。"),keepOnTop:true)
+        NSWorkspace.shared.open(URL(string:"x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!)
+    }
     @objc func scrollingCapture(){
         if let scrollCapture {scrollCapture.stop();return}
         guard !capturing,!recording,!recordingBusy,NSApp.modalWindow==nil else{return}
@@ -240,10 +272,8 @@ extension App {
         let alert=NSAlert();alert.messageText=L("滚动截图");alert.informativeText=L("请先将目标内容滚动到起点，再框选可滚动的内容区域，避开固定标题栏和滚动条。开始后请勿移动窗口或操作页面。到底自动完成；也可按 Esc 或点击“完成”保留结果。自动滚动需要设备控制权限。");alert.addButton(withTitle:L("选择区域…"));alert.addButton(withTitle:L("取消"))
         keepWindowOnTop(alert.window)
         guard alert.runModal() == .alertFirstButtonReturn else{return}
-        guard CGPreflightPostEventAccess() else {
-            _=CGRequestPostEventAccess()
-            message(L("需要设备控制权限"),L("请在「系统设置 → 隐私与安全 → 设备控制和数据访问」中允许轻截，再重新发起滚动截图。\n部分系统将此选项称为「辅助功能」。"),keepOnTop:true)
-            NSWorkspace.shared.open(URL(string:"x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!)
+        guard postEventAccessAllowed(preflight:{CGPreflightPostEventAccess()},request:{CGRequestPostEventAccess()}) else {
+            showDeviceControlHelp()
             return
         }
         let previous=screenshotSurface
@@ -317,4 +347,12 @@ func testScrollStitcher(){
     var completions=0
     let cancelled=ScrollingCaptureController(rect:CGRect(x:0,y:0,width:200,height:200)){image,note in precondition(image==nil && note==nil);completions+=1}
     cancelled.cancel();cancelled.cancel();precondition(completions==1)
+}
+
+func postEventAccessAllowed(preflight:()->Bool,request:()->Bool)->Bool {
+    if preflight(){return true}
+    let granted=request()
+    let confirmed=preflight()
+    if granted && !confirmed {NSLog("LightCapture: Post Event request returned granted but preflight is still denied")}
+    return confirmed
 }

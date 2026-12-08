@@ -1,5 +1,15 @@
 # Changelog
 
+## v0.6.42 (local build)
+
+- Isolate each recording session and delegate, roll back failed starts, ignore stale/duplicate callbacks, and bound start/stop/cleanup waits. An unconfirmed stop blocks another recording until restart.
+- Validate the recorded video before announcing save success, and keep the interface out of recording state when startup has already failed.
+- Recheck device-control permission after requesting it; distinguish lock errors from an existing instance; add bounded screenshot child-process cleanup and initial scrolling-frame size validation.
+- Keep scrolling controls out of captured pixels after Dock/reopen, validate actual WindowServer bounds and hide controls while taking each frame.
+- Match native modal alerts whose unnamed compositor surfaces include symmetric transparent margins, without relaxing ordinary-window matching.
+- Keep the quick bar hidden when reopening during a pending screenshot; report clipboard-write failure and restore the interface.
+- Add fault-injection and generated-window recording tests. Real microphone content, older macOS, multi-display and remaining GUI acceptance are reported separately.
+
 ## v0.6.41 (local build)
 
 - Open System Settings directly to Device Control & Data Access (Accessibility on older systems) after dismissing the scrolling-capture permission reminder with OK.

@@ -90,3 +90,15 @@ LIGHTCAPTURE_TEST_OUTPUT=/tmp/lightcapture-selftest.png "./轻截 LightCapture.a
 - 尚无录屏暂停、摄像头叠加或视频剪辑。
 
 LightCapture 借鉴 FastStone Capture 的紧凑工作流程，为独立实现的 Mac 工具，与 FastStone 无隶属关系。仓库不包含 FastStone 程序、资源或反编译产物。
+
+## 可靠性回归
+
+本地 0.6.42 将每次录屏隔离为独立会话。启动失败会清理，旧回调不会结束新录制；停止或收尾超时会报告失败。若无法确认底层录制已停止，会要求退出重开，避免并行录制。成功提示前检查视频时长、视频轨及首帧解码。
+
+故障注入测试（不使用真实剪贴板或录音）：
+
+```sh
+"./轻截 LightCapture.app/Contents/MacOS/LightCapture" --reliability-tests
+```
+
+显式运行 `--recording-smoke` 会创建测试窗口，依次测试四种声音模式，每种约 5 秒，并写入视频与 JSON。此测试包含真实麦克风采集；默认测试窗口不能用于判断电脑声音来源，因为程序排除自身声音。音频内容验收需独立测试声源。详细执行边界见 [0.6.42 测试记录](docs/TESTING-v0.6.42.md)。

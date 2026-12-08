@@ -83,3 +83,9 @@ Clipboard tests use an isolated named pasteboard and do not write to the system 
 This is a 0.x release. Editable project files, recording pause, webcam overlays and video editing are not implemented. Image combination retains overlaps. Exports and cropping flatten annotations; crop supports undo. Window capture directly captures the focused application window by ID, without a picker. Full-screen screenshots currently use the primary display.
 
 LightCapture independently implements a compact workflow inspired by FastStone Capture. It is not affiliated with FastStone and contains no FastStone binaries, resources or decompiled artifacts.
+
+## Reliability checks
+
+Local v0.6.42 isolates recording sessions, rolls back failed starts and bounds stopping/cleanup. If the old stream cannot be confirmed stopped, a restart is required before another recording. Save success requires readable video with a decodable first frame.
+
+Run `--reliability-tests` for isolated fault injection. The explicit `--recording-smoke` option creates a generated test window and records four five-second samples including the microphone; it checks media structure, not sound-source acceptance. The app excludes its own audio, so use an independent generated source for system-audio tests. See [validation boundaries](docs/TESTING-v0.6.42.md).

@@ -93,3 +93,11 @@ Build 59 passes 57 assertion-enabled self-test checks. Synthetic Command-C/V/A e
 ## v0.6.41 permission settings shortcut (local)
 
 Build 60 compiles and its ad-hoc signature verifies. After the device-control reminder's modal OK action returns, the app opens the Privacy_Accessibility System Settings URL, corresponding to Device Control & Data Access on this Mac. No permission is changed by this action. Live settings navigation was not exercised because System Settings currently has an authentication dialog; no credentials were entered or permission state changed.
+
+## v0.6.42 review fixes (local, 2026-12-08)
+
+Build 61 passed 57 self-test checks and 16 reliability groups after the final production changes. Recording fault tests cover session isolation, idempotence, bounded failure recovery and quarantine using a controlled backend; real child processes cover exclusion, launch/exit failure, timeout and cleanup. Four sequential native five-second recordings produced fully decodable MP4s. Independent system test audio was measured in system/both modes; the microphone track was silent, so microphone speech and both-source synchronization remain unaccepted.
+
+Real scrolling after re-registering this build's existing TCC entries produced a 1873 × 5024 image containing START, sections 01–24 in order and END, without the previously discovered control-panel contamination. Permission settings toggles and CLI diagnostics alone were insufficient; actual GUI capture was used to establish recovery. No other application's permissions were changed.
+
+The external plan contains 100 cases; the current private ledger records 53 PASS, 39 NOT RUN (including partial coverage), 0 FAIL and 8 BLOCKED. Extended native tests covered 63-second silent recording, independent system test audio, actual menu stop, isolated disk-full and unwritable-directory recovery, and external target termination. Final media fully decoded. A/B and floating-window captures passed after user activation; the native modal-window no-window failure was traced to padded compositor geometry, fixed with a dialog-only fallback and verified in the installed app. This is not full-plan acceptance. See [the current execution scope](TESTING-v0.6.42.md) for evidence limits and reproduction. No new commit, push or release is implied.

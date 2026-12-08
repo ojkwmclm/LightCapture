@@ -11,6 +11,16 @@ enum Localizer {
         }
     }
     static let english: [String:String] = [
+        "截图已取消":"Capture cancelled",
+        "未检测到可用麦克风，请连接音频设备或选择其他声音模式。":"No microphone is available. Connect an audio device or choose another audio mode.",
+        "截图超时，已停止并恢复界面。":"Capture timed out. The process was stopped and the interface restored.",
+        "截图失败，请检查屏幕录制权限后重试。":"Capture failed. Check screen recording permission and try again.",
+        "无法启动轻截":"Unable to start LightCapture",
+        "录屏尚未完成，请稍后重试。":"Recording is still finishing. Please try again shortly.",
+        "无法确认旧录屏已停止。请退出轻截后重新打开，再开始录制。":"The previous recording could not be confirmed stopped. Quit and reopen LightCapture before recording again.",
+        "录屏在启动期间已结束，请重新开始。":"Recording ended during startup. Please start again.",
+        "停止录屏超时，未确认视频已保存。":"Stopping timed out. The video has not been confirmed saved.",
+        "录屏文件不完整或无法读取，未确认保存成功。":"The recording is incomplete or unreadable. Saving has not been confirmed.",
         "复制选中标注或整张图片 · ⌘C":"Copy selected annotation or whole image · ⌘C",
         "粘贴标注或图片 · ⌘V":"Paste annotation or image · ⌘V",
         "当前应用没有可截图的窗口。":"The current application has no window available to capture.",
@@ -229,7 +239,7 @@ enum Localizer {
         "请选择视频文件保存位置":"Choose where to save the video",
         "贴图":"Pin",
         "轻截":"LightCapture",
-        "轻截 LightCapture 0.6.41":"LightCapture 0.6.41",
+        "轻截 LightCapture 0.6.42":"LightCapture 0.6.42",
         "轻截 · 参考贴图":"LightCapture · Pinned Image",
         "轻截 · 图片编辑器":"LightCapture · Image Editor",
         "轻截 · 屏幕录制":"LightCapture · Screen Recording",

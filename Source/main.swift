@@ -6,6 +6,7 @@ import ImageIO
 import ApplicationServices
 
 enum ScreenshotSurface { case editor, quickBar, none }
+typealias ScreenshotProcessFactory = ([String],URL,@escaping (Result<Data,Error>)->Void)->CaptureProcessJob
 
 final class CaptureToolButton: NSButton {
     private var hoverTracking:NSTrackingArea?
@@ -40,7 +41,7 @@ enum PanelPlacement {
 }
 
 enum FocusedWindowCapture {
-    static func focusedBounds(of pid:pid_t?)->CGRect? {
+    static func focusedWindow(of pid:pid_t?)->(bounds:CGRect,isDialog:Bool)? {
         guard let pid,AXIsProcessTrusted() else{return nil}
         let application=AXUIElementCreateApplication(pid)
         var window:CFTypeRef?
@@ -54,9 +55,15 @@ enum FocusedWindowCapture {
         var point=CGPoint.zero,dimensions=CGSize.zero
         guard AXValueGetValue(unsafeBitCast(position,to:AXValue.self),.cgPoint,&point),
               AXValueGetValue(unsafeBitCast(size,to:AXValue.self),.cgSize,&dimensions) else{return nil}
-        return CGRect(origin:point,size:dimensions)
+        var role:CFTypeRef?,subrole:CFTypeRef?,modal:CFTypeRef?
+        AXUIElementCopyAttributeValue(element,kAXRoleAttribute as CFString,&role)
+        AXUIElementCopyAttributeValue(element,kAXSubroleAttribute as CFString,&subrole)
+        AXUIElementCopyAttributeValue(element,kAXModalAttribute as CFString,&modal)
+        let dialogRoles=["AXDialog","AXSystemDialog"]
+        let isDialog=dialogRoles.contains(role as? String ?? "") || dialogRoles.contains(subrole as? String ?? "") || (modal as? Bool == true)
+        return (CGRect(origin:point,size:dimensions),isDialog)
     }
-    static func target(in windows:[[String:Any]],preferredPID:pid_t?,ownPID:pid_t,editorID:CGWindowID?,focusedBounds:CGRect?=nil)->CGWindowID? {
+    static func target(in windows:[[String:Any]],preferredPID:pid_t?,ownPID:pid_t,editorID:CGWindowID?,focusedBounds:CGRect?=nil,focusedIsDialog:Bool=false)->CGWindowID? {
         let candidates=windows.filter {item in
             guard let layer=item[kCGWindowLayer as String] as? Int,
                   layer==0 || (focusedBounds != nil && layer>0 && layer<20),
@@ -77,7 +84,25 @@ enum FocusedWindowCapture {
             }
             return pid != ownPID
         }
-        return (target?[kCGWindowNumber as String] as? NSNumber)?.uint32Value
+        if let target {return (target[kCGWindowNumber as String] as? NSNumber)?.uint32Value}
+        // Some native alerts render in an unnamed compositor window with symmetric
+        // transparent margins. AX describes the visible dialog, not that surface.
+        // Never relax ordinary-window matching or fall back to the parent window.
+        guard focusedIsDialog,let focusedBounds,let preferredPID,
+              focusedBounds.width>=16,focusedBounds.height>=16 else{return nil}
+        let padded=candidates.filter {item in
+            guard (item[kCGWindowOwnerPID as String] as? NSNumber)?.int32Value==preferredPID,
+                  preferredPID != ownPID,
+                  let name=item[kCGWindowName as String] as? String,name.isEmpty,
+                  let b=item[kCGWindowBounds as String] as? NSDictionary,
+                  let rect=CGRect(dictionaryRepresentation:b) else{return false}
+            let dx=(rect.width-focusedBounds.width)/2,dy=(rect.height-focusedBounds.height)/2
+            return dx>=0 && dy>=0 && dx<=128 && dy<=128 && (dx>2 || dy>2)
+                && abs(rect.midX-focusedBounds.midX)<2 && abs(rect.midY-focusedBounds.midY)<2
+                && rect.contains(focusedBounds)
+        }
+        guard padded.count==1 else{return nil}
+        return (padded[0][kCGWindowNumber as String] as? NSNumber)?.uint32Value
     }
 }
 
@@ -92,9 +117,10 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMenuItemVa
     var statusLabel=NSTextField(labelWithString:L("准备就绪 · 图片仅在本机处理"))
     var pins:[NSWindow]=[]
     var hotkeys:[EventHotKeyRef?]=[]
-    var recorder=Recorder()
+    @MainActor lazy var recorder=Recorder()
     var recording=false
     var scrollCapture:ScrollingCaptureController?
+    var screenshotJob:CaptureProcessJob?
     var capturing=false
     var recordButton:NSButton!
     var quickRecordButton:NSButton!
@@ -119,6 +145,13 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMenuItemVa
     var documentName = L("图片")
     var restoreQuickAfterRecording=false
     var recordingBusy=false
+    var screenshotProcessFactory:ScreenshotProcessFactory = {arguments,url,completion in
+        CaptureProcessJob(arguments:arguments,url:url,completion:completion)
+    }
+    var screenshotErrorHandler:((Error)->Void)?
+    var screenshotPasteboardWriter:(Data,NSPasteboard)->Bool = {data,pasteboard in
+        pasteboard.clearContents();return pasteboard.setData(data,forType:.png)
+    }
     func applicationDidFinishLaunching(_ note:Notification) {
         if let front=NSWorkspace.shared.frontmostApplication,front.processIdentifier != getpid(){lastExternalApp=front}
         frontmostObserver=NSWorkspace.shared.notificationCenter.addObserver(forName:NSWorkspace.didActivateApplicationNotification,object:nil,queue:.main){[weak self] note in
@@ -135,11 +168,14 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMenuItemVa
         showPanel();NSApp.activate(ignoringOtherApps:true)
         if let index=CommandLine.arguments.firstIndex(of:"--open"),CommandLine.arguments.count>index+1 {load(URL(fileURLWithPath:CommandLine.arguments[index+1]));showEditor()}
         if CommandLine.arguments.contains("--self-test") {selfTest()}
+        if CommandLine.arguments.contains("--permission-help-test") {DispatchQueue.main.async{self.showDeviceControlHelp()}}
     }
     func wakeExistingInstance(){
         guard panel != nil else{return}
+        // A Dock/relaunch event must not put our own UI back into a pending screenshot.
+        guard !capturing else{return}
         if let modal=NSApp.modalWindow {modal.makeKeyAndOrderFront(nil)}
-        else if scrollCapture != nil {scrollCapture?.controls.orderFrontRegardless()}
+        else if scrollCapture != nil {scrollCapture?.showControls()}
         else {window.orderOut(nil);showPanel()}
         NSApp.activate(ignoringOtherApps:true)
     }
@@ -267,7 +303,8 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMenuItemVa
         let external=front?.processIdentifier != getpid() ? front:lastExternalApp
         let editorID:CGWindowID?=(front?.processIdentifier==getpid() && window.isVisible && window.isKeyWindow) ? CGWindowID(window.windowNumber):nil
         let windows=CGWindowListCopyWindowInfo([.optionOnScreenOnly,.excludeDesktopElements],kCGNullWindowID) as? [[String:Any]] ?? []
-        guard let id=FocusedWindowCapture.target(in:windows,preferredPID:external?.isTerminated == false ? external?.processIdentifier:nil,ownPID:getpid(),editorID:editorID,focusedBounds:editorID == nil ? FocusedWindowCapture.focusedBounds(of:external?.processIdentifier):nil) else {
+        let focused=editorID == nil ? FocusedWindowCapture.focusedWindow(of:external?.processIdentifier):nil
+        guard let id=FocusedWindowCapture.target(in:windows,preferredPID:external?.isTerminated == false ? external?.processIdentifier:nil,ownPID:getpid(),editorID:editorID,focusedBounds:focused?.bounds,focusedIsDialog:focused?.isDialog ?? false) else {
             message(L("窗口截图"),L("当前应用没有可截图的窗口。"));return
         }
         capture(["-l",String(id),"-o"],returnFocusTo:editorID == nil ? external:nil,preservingWindowID:editorID)
@@ -303,16 +340,15 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMenuItemVa
         panel.orderOut(nil)
         let url=FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString+".png")
         DispatchQueue.main.asyncAfter(deadline:.now()+0.3) {
-            let p=Process();p.executableURL=URL(fileURLWithPath:"/usr/sbin/screencapture");p.arguments=["-x"]+flags+[url.path];p.standardError=FileHandle.nullDevice
-            p.terminationHandler={process in
-                let png=process.terminationStatus == 0 ? try? Data(contentsOf:url):nil
-                try? FileManager.default.removeItem(at:url)
-                DispatchQueue.main.async {
-                    if preservingWindowID != nil {self.window.orderOut(nil)}
-                    self.finishScreenshot(png,restoring:previous,returnFocusTo:foreground)
+            let job=self.screenshotProcessFactory(["-x"]+flags+[url.path],url){result in
+                self.screenshotJob=nil
+                if preservingWindowID != nil {self.window.orderOut(nil)}
+                switch result {
+                case .success(let png):self.completeCapturedScreenshot(png,restoring:previous,returnFocusTo:foreground)
+                case .failure(let error):self.finishScreenshot(nil,restoring:previous);self.reportScreenshotError(error)
                 }
             }
-            do{try p.run()}catch{self.finishScreenshot(nil,restoring:previous);self.error(error)}
+            self.screenshotJob=job;job.run()
         }
     }
     @discardableResult func finishScreenshot(_ png:Data?,restoring surface:ScreenshotSurface,returnFocusTo foreground:NSRunningApplication?=nil,to pasteboard:NSPasteboard = .general)->Bool {
@@ -322,8 +358,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMenuItemVa
               CGImageSourceGetStatusAtIndex(source,0) == .statusComplete else {
             restoreScreenshotSurface(surface);return false
         }
-        pasteboard.clearContents()
-        guard pasteboard.setData(png,forType:.png) else{restoreScreenshotSurface(surface);return false}
+        guard screenshotPasteboardWriter(png,pasteboard) else{restoreScreenshotSurface(surface);return false}
         if pasteboard.name==NSPasteboard.general.name {refreshClipboardAvailability(force:true)}
         if NSApp.isActive,let foreground,foreground.processIdentifier != getpid() {
             foreground.activate(options:[])
@@ -331,6 +366,12 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMenuItemVa
         showPanel()
         return true
     }
+    func completeCapturedScreenshot(_ png:Data,restoring surface:ScreenshotSurface,returnFocusTo foreground:NSRunningApplication?=nil,to pasteboard:NSPasteboard = .general,onFailure:((Error)->Void)?=nil){
+        guard !finishScreenshot(png,restoring:surface,returnFocusTo:foreground,to:pasteboard) else{return}
+        let failure=NSError(domain:"LightCapture",code:10,userInfo:[NSLocalizedDescriptionKey:L("无法将截图复制到剪贴板。")])
+        if let onFailure {onFailure(failure)}else{reportScreenshotError(failure)}
+    }
+    func reportScreenshotError(_ failure:Error){if let screenshotErrorHandler{screenshotErrorHandler(failure)}else{error(failure)}}
     func normalized(_ image:NSImage)->NSImage? {guard let cg=image.cgImage(forProposedRect:nil,context:nil,hints:nil) else{return nil};return NSImage(cgImage:cg,size:NSSize(width:cg.width,height:cg.height))}
     func load(_ url:URL) {guard let image=NSImage(contentsOf:url),let image=normalized(image) else{message(L("无法打开图片"),L("请选择 PNG、JPEG、TIFF 或其他系统支持的图片。"));return};documentName=url.lastPathComponent;canvas.setImage(image)}
     func startClipboardMonitoring(){
@@ -413,6 +454,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMenuItemVa
                     case .failure(let error):self.error(error)
                     }
                 }
+                guard recorder.isRecording else{return}
                 recording=true;recordButton.title=L("停止录制");recordButton.toolTip=L("停止录制并保存视频");quickRecordButton.title="";quickRecordButton.setAccessibilityLabel(L("停止录制"));quickRecordButton.toolTip=L("停止录制并保存视频");quickRecordButton.image=NSImage(systemSymbolName:"stop.fill",accessibilityDescription:L("停止录制"));quickRecordButton.contentTintColor = .systemRed;setRecordingBusy(false)
                 status.button?.image=NSImage(systemSymbolName:"record.circle.fill",accessibilityDescription:L("正在录屏"));status.button?.toolTip=L("正在录制 · 点击菜单停止录制")
                 statusLabel.stringValue=LF("正在录制：%@ · %@",options.target.summary,options.audio.title)
@@ -445,7 +487,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMenuItemVa
     func applicationWillTerminate(_ notification:Notification){if let panel {PanelPlacement.save(panel.frame.origin)}}
     @objc func showPanel(){guard scrollCapture == nil else{return};keepPanelOnScreen();panel.orderFrontRegardless()}
     func windowShouldClose(_ sender:NSWindow)->Bool {if sender === window {panel.orderFrontRegardless()};return true}
-    @objc func quit(){if recording {message(L("请先停止录制"),L("录屏保存完成后即可退出。"));return};NSApp.terminate(nil)}
+    @objc func quit(){if recording || recordingBusy {message(L("请先停止录制"),L("录屏保存完成后即可退出。"));return};NSApp.terminate(nil)}
     @objc func about(){
         let dialog=RegionPanel(contentRect:NSRect(x:0,y:0,width:340,height:280),styleMask:[.titled,.fullSizeContentView],backing:.buffered,defer:false)
         dialog.title=L("关于轻截");dialog.titleVisibility = .hidden;dialog.titlebarAppearsTransparent=true;dialog.isReleasedWhenClosed=false;dialog.hasShadow=true;dialog.appearance=NSAppearance(named:.aqua)
@@ -455,7 +497,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMenuItemVa
         let icon=NSImageView();icon.image=NSApp.applicationIconImage;icon.imageScaling = .scaleProportionallyUpOrDown;icon.setAccessibilityLabel(L("轻截"))
         NSLayoutConstraint.activate([icon.widthAnchor.constraint(equalToConstant:64),icon.heightAnchor.constraint(equalToConstant:64)])
         root.addArrangedSubview(icon)
-        let title=NSTextField(labelWithString:L("轻截 LightCapture 0.6.41"));title.font = .systemFont(ofSize:15,weight:.bold)
+        let title=NSTextField(labelWithString:L("轻截 LightCapture 0.6.42"));title.font = .systemFont(ofSize:15,weight:.bold)
         let text=NSTextField(wrappingLabelWithString:L("区域／窗口／全屏：⌥⌘2／4／3\n图片复制：⇧⌘C；保存：⌘S\n截图与录屏需在系统设置中允许屏幕录制。"));text.font = .systemFont(ofSize:13);text.preferredMaxLayoutWidth=292
         root.addArrangedSubview(title);root.addArrangedSubview(text)
         let ok=NSButton(title:L("好"),target:self,action:#selector(dismissAbout));ok.bezelStyle = .rounded;ok.keyEquivalent="\r";root.addArrangedSubview(ok)
@@ -539,6 +581,19 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMenuItemVa
         assert(FocusedWindowCapture.target(in:layered,preferredPID:20,ownPID:30,editorID:nil,focusedBounds:focused)==11)
         assert(FocusedWindowCapture.target(in:layered,preferredPID:20,ownPID:30,editorID:nil)==10)
         assert(FocusedWindowCapture.target(in:windows,preferredPID:20,ownPID:30,editorID:nil,focusedBounds:focused)==nil)
+        // Recorded native NSAlert geometry: AX 260x219, compositor 484x435.
+        let dialog=CGRect(x:830,y:222,width:260,height:219)
+        func alert(_ id:Int,_ pid:Int=20,_ name:String="",_ dx:Double=0)->[String:Any] {
+            var w=item(id,pid);w[kCGWindowName as String]=name
+            w[kCGWindowBounds as String]=["X":718+dx,"Y":114,"Width":484,"Height":435];return w
+        }
+        assert(FocusedWindowCapture.target(in:[alert(12)],preferredPID:20,ownPID:30,editorID:nil,focusedBounds:dialog,focusedIsDialog:true)==12)
+        assert(FocusedWindowCapture.target(in:[alert(12)],preferredPID:20,ownPID:30,editorID:nil,focusedBounds:dialog)==nil)
+        for bad in [[alert(12,21)],[alert(12,20,"Parent")],[alert(12,20,"",20)],[alert(12),alert(13)]] {
+            assert(FocusedWindowCapture.target(in:bad,preferredPID:20,ownPID:30,editorID:nil,focusedBounds:dialog,focusedIsDialog:true)==nil)
+        }
+        var exact=alert(14,20,"Dialog");exact[kCGWindowBounds as String]=["X":830,"Y":222,"Width":260,"Height":219]
+        assert(FocusedWindowCapture.target(in:[alert(12),exact],preferredPID:20,ownPID:30,editorID:nil,focusedBounds:dialog,focusedIsDialog:true)==14)
     }
     func testRegionCancellation(){
         func event(_ type:NSEvent.EventType,_ x:CGFloat=40,_ y:CGFloat=40)->NSEvent {
@@ -743,12 +798,35 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMenuItemVa
         try! report.write(to:URL(fileURLWithPath:path+".json"))
         if CommandLine.arguments.contains("--test-exit") {NSApp.terminate(nil)}}}
 }
+if CommandLine.arguments.contains("--permission-diagnostics") {
+    print("screen=\(CGPreflightScreenCaptureAccess()) postEvent=\(CGPreflightPostEventAccess()) accessibility=\(AXIsProcessTrusted())")
+    exit(0)
+}
+if CommandLine.arguments.contains("--recording-smoke") {
+    let application=NSApplication.shared
+    Task { @MainActor in
+        do{try await recordingSmokeTests();exit(0)}catch{fputs("Recording smoke blocked: \(error)\n",stderr);exit(1)}
+    }
+    application.run()
+}
+if CommandLine.arguments.contains("--reliability-tests") {
+    Task { @MainActor in
+        do {
+            let checks=try await reliabilityTests()
+            let data=try JSONSerialization.data(withJSONObject:["status":"PASS","checks":checks],options:[.prettyPrinted,.sortedKeys])
+            print(String(decoding:data,as:UTF8.self));exit(0)
+        }catch{fputs("Reliability tests failed: \(error)\n",stderr);exit(1)}
+    }
+    RunLoop.main.run()
+}
 if let i=CommandLine.arguments.firstIndex(of:"--instance-lock-probe"),CommandLine.arguments.count>i+1 {
-    let probe=InstanceLock(path:CommandLine.arguments[i+1])
+    let probe=try? InstanceLock(path:CommandLine.arguments[i+1])
     withExtendedLifetime(probe){exit(probe == nil ? 3:0)}
 }
 let singleton=SingleInstance()
-guard singleton.claim() else{exit(0)}
+do{guard try singleton.claim() else{exit(0)}}catch{
+    let alert=NSAlert();alert.messageText=L("无法启动轻截");alert.informativeText=error.localizedDescription;alert.runModal();exit(1)
+}
 let app=NSApplication.shared
 let delegate=App()
 app.delegate=delegate
