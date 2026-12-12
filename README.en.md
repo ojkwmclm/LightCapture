@@ -89,3 +89,7 @@ LightCapture independently implements a compact workflow inspired by FastStone C
 Local v0.6.42 isolates recording sessions, rolls back failed starts and bounds stopping/cleanup. If the old stream cannot be confirmed stopped, a restart is required before another recording. Save success requires readable video with a decodable first frame.
 
 Run `--reliability-tests` for isolated fault injection. The explicit `--recording-smoke` option creates a generated test window and records four five-second samples including the microphone; it checks media structure, not sound-source acceptance. The app excludes its own audio, so use an independent generated source for system-audio tests. See [validation boundaries](docs/TESTING-v0.6.42.md).
+
+## Application updates
+
+From 0.6.44, use Check for Updates… from the app or quick-bar gear menu. Update Settings supports launch/daily checking and optional automatic download/install on quit (off by default). Updates use signed feeds and archives; restarts are deferred during capture, recording, dialogs and while an editor image is present. Versions before 0.6.44 require one manual installation. Online updates require a published signed release and feed; see [update and release instructions](docs/UPDATES.md).

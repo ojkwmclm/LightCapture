@@ -1,5 +1,17 @@
 # Changelog
 
+## v0.6.45 (local build)
+
+- Fix ad-hoc update installation/relaunch by selecting Sparkle’s supported replacement fallback with an explicit empty additional-process allowlist; retain signed feed/archive verification.
+- Read the About version from the installed bundle and validate update policy during release preparation.
+- Accept ten real installer scenarios and the actual application’s deferred restart, cancellation, image preservation and successful new-process relaunch.
+
+## v0.6.44 (local build)
+
+- Add Sparkle-based manual checks and optional automatic download/install using signed GitHub-hosted feeds and release archives. Automatic checking defaults on; automatic downloading defaults off.
+- Defer update restarts during capture/recording/dialogs and while the editor has an image; expose a manual resume action with a save/discard warning.
+- Add pinned framework retrieval, Keychain-backed release signing, a non-publishing release preparation script and isolated updater integration fixtures.
+
 ## v0.6.43 (local build)
 
 - Localize the language/system-default menu entries and image open/save/combine panel titles and action buttons; retain immediate language switching and saved preference.

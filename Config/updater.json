@@ -1,0 +1,8 @@
+{
+  "feedURL": "https://raw.githubusercontent.com/ojkwmclm/LightCapture/main/updates/appcast.xml",
+  "publicKey": "T861J3hrxGhoziRYQJq5JUmx3jQLR2u2DM7f9oD/JZc=",
+  "keychainAccount": "local.lightcapture.app",
+  "adHocUpdateSecurityPolicy": {
+    "AllowProcesses": {}
+  }
+}

@@ -1,6 +1,7 @@
 #!/bin/zsh
 set -euo pipefail
 cd "$(dirname "$0")/.."
+sparkle_dir=$(zsh Scripts/fetch-sparkle.sh)
 validation_dir="${LIGHTCAPTURE_EXTENDED_BUILD:-${TMPDIR:-/tmp}/LightCapture-extended-build}"
 mkdir -p "$validation_dir/module-cache"
 python3 - "$validation_dir/main.swift" <<'PY'
@@ -33,5 +34,5 @@ Path(sys.argv[1]).write_text(s)
 PY
 sources=(Source/*.swift)
 sources=("${(@)sources:#Source/main.swift}")
-xcrun swiftc -O -whole-module-optimization -assert-config Debug "${sources[@]}" Tests/ReliabilityTests.swift Tests/RecordingSmoke.swift Tests/ExtendedRecordingTests.swift Tests/ExtendedUnitTests.swift Tests/ExtendedAppTests.swift "$validation_dir/main.swift" -o "$validation_dir/LightCaptureValidation" -module-cache-path "$validation_dir/module-cache" -target arm64-apple-macos15.0 -framework AppKit -framework Vision -framework ScreenCaptureKit -framework AVFoundation -framework Carbon -framework PDFKit
+xcrun swiftc -O -whole-module-optimization -assert-config Debug "${sources[@]}" Tests/UpdateTests.swift Tests/ReliabilityTests.swift Tests/RecordingSmoke.swift Tests/ExtendedRecordingTests.swift Tests/ExtendedUnitTests.swift Tests/ExtendedAppTests.swift "$validation_dir/main.swift" -o "$validation_dir/LightCaptureValidation" -module-cache-path "$validation_dir/module-cache" -target arm64-apple-macos15.0 -framework AppKit -framework Vision -framework ScreenCaptureKit -framework AVFoundation -framework Carbon -framework PDFKit -F "$sparkle_dir" -framework Sparkle -Xlinker -rpath -Xlinker "$sparkle_dir"
 exec "$validation_dir/LightCaptureValidation" "${@}"

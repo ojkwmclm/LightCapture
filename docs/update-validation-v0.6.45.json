@@ -1,0 +1,82 @@
+{
+  "version": "0.6.45",
+  "build": 64,
+  "date": "2026-12-12",
+  "scope": "Local signed-update acceptance; production GitHub rollout not published or accepted",
+  "status": "PASS",
+  "integrationScenarios": [
+    {
+      "scenario": "valid",
+      "status": "PASS",
+      "installedBuild": "2"
+    },
+    {
+      "scenario": "repeat",
+      "status": "PASS",
+      "installedBuild": "3"
+    },
+    {
+      "scenario": "on-quit",
+      "status": "PASS",
+      "installedBuild": "2"
+    },
+    {
+      "scenario": "cancel",
+      "status": "PASS",
+      "installedBuild": "1"
+    },
+    {
+      "scenario": "bad-archive",
+      "status": "PASS",
+      "installedBuild": "1"
+    },
+    {
+      "scenario": "bad-feed",
+      "status": "PASS",
+      "installedBuild": "1"
+    },
+    {
+      "scenario": "no-update",
+      "status": "PASS",
+      "installedBuild": "1"
+    },
+    {
+      "scenario": "missing-feed",
+      "status": "PASS",
+      "installedBuild": "1"
+    },
+    {
+      "scenario": "downgrade",
+      "status": "PASS",
+      "installedBuild": "1"
+    },
+    {
+      "scenario": "bootstrap",
+      "status": "PASS",
+      "installedBuild": "2"
+    }
+  ],
+  "regression": {
+    "selfTest": 57,
+    "recordingProcessReliability": 16,
+    "updateGuards": 5
+  },
+  "realApplication": {
+    "status": "PASS",
+    "oldPID": [
+      98634
+    ],
+    "newPID": [
+      99492
+    ],
+    "installedBuild": "65",
+    "installedVersion": "0.6.46",
+    "imagePreservedOnCancel": true
+  },
+  "imageCancelEvidence": {
+    "comparison": "canonical RGBA equality",
+    "sha256": "8e53b243e9d9144805939a6e4c3767c20bce5aca210b02718f294bbec97028cd"
+  },
+  "distributionSigning": "ad-hoc; no Developer ID/notarization acceptance",
+  "publication": "Not committed, pushed or released"
+}

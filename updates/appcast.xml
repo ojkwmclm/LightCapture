@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?><!-- sparkle-sign-warning:
+IMPORTANT: This file was signed by Sparkle. Any modifications to this file requires re-signing this file with generate_appcast or sign_update! The signed signature will be embedded at the end of this file.
+--><rss xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle" version="2.0">
+  <channel>
+    <title>LightCapture Updates</title>
+    <link>https://github.com/ojkwmclm/LightCapture/releases</link>
+    <description>Signed stable updates for LightCapture.</description>
+  </channel>
+</rss><!-- sparkle-signatures:
+edSignature: yrWaqHVw8D+OKlzXssVcjG3o2zGgB/OE8Ilq9yNxN/oYjxF0X625dKgZ/GpeatgoCW9HB5qOIfWA11qDT9+/Cw==
+length: 588
+-->

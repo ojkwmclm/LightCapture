@@ -144,6 +144,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMenuItemVa
     var editorRedo: NSButton!
     var documentName = L("图片")
     var restoreQuickAfterRecording=false
+    lazy var updates=UpdateController(app:self)
     var recordingBusy=false
     var screenshotProcessFactory:ScreenshotProcessFactory = {arguments,url,completion in
         CaptureProcessJob(arguments:arguments,url:url,completion:completion)
@@ -163,6 +164,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMenuItemVa
             self?.wakeExistingInstance()
         }
         NSApp.setActivationPolicy(.regular);if let url=Bundle.main.url(forResource:"LightCapture",withExtension:"icns"),let icon=NSImage(contentsOf:url){NSApp.applicationIconImage=icon};buildMenus();buildWindow();buildPanel();buildStatus();registerHotkeys()
+        if !CommandLine.arguments.contains(where:{["--self-test","--permission-help-test"].contains($0)}) {updates.start()}
         startClipboardMonitoring()
         screenObserver=NotificationCenter.default.addObserver(forName:NSApplication.didChangeScreenParametersNotification,object:nil,queue:.main){[weak self] _ in self?.keepPanelOnScreen()}
         showPanel();NSApp.activate(ignoringOtherApps:true)
@@ -199,6 +201,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMenuItemVa
         root.submenu=menu;return root
     }
     func validateMenuItem(_ item:NSMenuItem)->Bool {
+        if let allowed=validateUpdateMenuItem(item){return allowed}
         if capturing {return item.action == #selector(scrollingCapture) || item.action == #selector(quit)}
         if item.action == #selector(importClipboardImage) {refreshClipboardAvailability();return clipboardContainsImage && !capturing && !recordingBusy && NSApp.modalWindow == nil}
         return item.action == #selector(changeLanguage(_:)) ? (!recording && !recordingBusy && NSApp.modalWindow == nil):true
@@ -227,7 +230,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMenuItemVa
         oldWindow.close();oldPanel.close()
     }
     func buildMenus() {
-        let bar=NSMenu();let appItem=NSMenuItem();let appMenu=NSMenu();appMenu.addItem(menuItem(L("关于LightCapture"),#selector(about)));appMenu.addItem(languageMenuItem());appMenu.addItem(.separator());appMenu.addItem(menuItem(L("退出LightCapture"),#selector(quit),"q"));appItem.submenu=appMenu;bar.addItem(appItem)
+        let bar=NSMenu();let appItem=NSMenuItem();let appMenu=NSMenu();appMenu.addItem(menuItem(L("关于LightCapture"),#selector(about)));appMenu.addItem(menuItem(L("检查更新…"),#selector(checkForUpdates)));appMenu.addItem(updateSettingsMenuItem());appMenu.addItem(languageMenuItem());appMenu.addItem(.separator());appMenu.addItem(menuItem(L("退出LightCapture"),#selector(quit),"q"));appItem.submenu=appMenu;bar.addItem(appItem)
         let file=NSMenuItem(title:L("文件"),action:nil,keyEquivalent:"");let fm=NSMenu();fm.addItem(menuItem(L("打开图片…"),#selector(openImage),"o"));fm.addItem(menuItem(L("从剪贴板导入"),#selector(importClipboardImage),"v",mods:[.command,.option]));fm.addItem(menuItem(L("保存图片…"),#selector(saveImage),"s"));fm.addItem(menuItem(L("区域截图"),#selector(region),"2",mods:[.command,.option]));fm.addItem(menuItem(L("全屏截图"),#selector(full),"3",mods:[.command,.option]));fm.addItem(menuItem(L("窗口截图"),#selector(captureWindow),"4",mods:[.command,.option]));fm.addItem(menuItem(L("滚动截图"),#selector(scrollingCapture)));fm.addItem(.separator());fm.addItem(menuItem(L("开始／停止录屏"),#selector(toggleRecording)));file.submenu=fm;bar.addItem(file)
         let edit=NSMenuItem(title:L("编辑"),action:nil,keyEquivalent:"");let em=NSMenu();em.addItem(menuItem(L("撤销标注"),#selector(undoEdit),"z"));em.addItem(menuItem(L("重做标注"),#selector(redoEdit),"z",mods:[.command,.shift]));let copy=NSMenuItem(title:L("复制"),action:#selector(NSText.copy(_:)),keyEquivalent:"c");em.addItem(copy);let paste=NSMenuItem(title:L("粘贴"),action:#selector(NSText.paste(_:)),keyEquivalent:"v");em.addItem(paste);let all=NSMenuItem(title:L("全选"),action:#selector(NSText.selectAll(_:)),keyEquivalent:"a");em.addItem(all);em.addItem(menuItem(L("复制标注图片"),#selector(copyImage),"c",mods:[.command,.shift]));edit.submenu=em;bar.addItem(edit);NSApp.mainMenu=bar
     }
@@ -270,7 +273,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMenuItemVa
         let more=NSPopUpButton(frame:.zero,pullsDown:true);more.bezelStyle = .regularSquare;more.isBordered=false;more.imagePosition = .imageOnly
         more.addItem(withTitle:L("更多"));more.item(at:0)?.image=NSImage(systemSymbolName:"gearshape",accessibilityDescription:L("更多工具"))?.withSymbolConfiguration(.init(pointSize:16,weight:.regular))
         more.setAccessibilityLabel(L("更多工具"));more.toolTip=L("更多工具与设置")
-        let menu=more.menu!;menu.addItem(menuItem(L("滚动截图"),#selector(scrollingCapture)));menu.addItem(menuItem(L("拼接长图…"),#selector(combine)));menu.addItem(languageMenuItem());menu.addItem(.separator());menu.addItem(menuItem(L("关于LightCapture"),#selector(about)));menu.addItem(menuItem(L("退出LightCapture"),#selector(quit)))
+        let menu=more.menu!;menu.addItem(menuItem(L("滚动截图"),#selector(scrollingCapture)));menu.addItem(menuItem(L("拼接长图…"),#selector(combine)));menu.addItem(menuItem(L("检查更新…"),#selector(checkForUpdates)));menu.addItem(updateSettingsMenuItem());menu.addItem(languageMenuItem());menu.addItem(.separator());menu.addItem(menuItem(L("关于LightCapture"),#selector(about)));menu.addItem(menuItem(L("退出LightCapture"),#selector(quit)))
         NSLayoutConstraint.activate([more.widthAnchor.constraint(equalToConstant:30),more.heightAnchor.constraint(equalToConstant:26)])
         let editorButton=tool(L("编辑器"),#selector(showEditor),"square.and.pencil",L("打开图片编辑器"))
         let settingsDivider=separator()
@@ -487,6 +490,10 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMenuItemVa
     func applicationWillTerminate(_ notification:Notification){if let panel {PanelPlacement.save(panel.frame.origin)}}
     @objc func showPanel(){guard scrollCapture == nil else{return};keepPanelOnScreen();panel.orderFrontRegardless()}
     func windowShouldClose(_ sender:NSWindow)->Bool {if sender === window {panel.orderFrontRegardless()};return true}
+    func applicationShouldTerminate(_ sender:NSApplication)->NSApplication.TerminateReply {
+        if recording || recordingBusy || capturing || scrollCapture != nil {return .terminateCancel}
+        return .terminateNow
+    }
     @objc func quit(){if recording || recordingBusy {message(L("请先停止录制"),L("录屏保存完成后即可退出。"));return};NSApp.terminate(nil)}
     @objc func about(){
         let dialog=RegionPanel(contentRect:NSRect(x:0,y:0,width:340,height:280),styleMask:[.titled,.fullSizeContentView],backing:.buffered,defer:false)
@@ -497,7 +504,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMenuItemVa
         let icon=NSImageView();icon.image=NSApp.applicationIconImage;icon.imageScaling = .scaleProportionallyUpOrDown;icon.setAccessibilityLabel(L("LightCapture"))
         NSLayoutConstraint.activate([icon.widthAnchor.constraint(equalToConstant:64),icon.heightAnchor.constraint(equalToConstant:64)])
         root.addArrangedSubview(icon)
-        let title=NSTextField(labelWithString:L("LightCapture 0.6.43"));title.font = .systemFont(ofSize:15,weight:.bold)
+        let title=NSTextField(labelWithString:"LightCapture "+(Bundle.main.object(forInfoDictionaryKey:"CFBundleShortVersionString") as? String ?? ""));title.font = .systemFont(ofSize:15,weight:.bold)
         let text=NSTextField(wrappingLabelWithString:L("区域／窗口／全屏：⌥⌘2／4／3\n图片复制：⇧⌘C；保存：⌘S\n截图与录屏需在系统设置中允许屏幕录制。"));text.font = .systemFont(ofSize:13);text.preferredMaxLayoutWidth=292
         root.addArrangedSubview(title);root.addArrangedSubview(text)
         let ok=NSButton(title:L("好"),target:self,action:#selector(dismissAbout));ok.bezelStyle = .rounded;ok.keyEquivalent="\r";root.addArrangedSubview(ok)
@@ -797,6 +804,16 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMenuItemVa
         let report=try! JSONSerialization.data(withJSONObject:result,options:[.prettyPrinted,.sortedKeys])
         try! report.write(to:URL(fileURLWithPath:path+".json"))
         if CommandLine.arguments.contains("--test-exit") {NSApp.terminate(nil)}}}
+}
+if CommandLine.arguments.contains("--update-tests") {
+    let application=NSApplication.shared
+    Task { @MainActor in
+        do {
+            let checks=try updateTests()
+            print(String(decoding:try JSONSerialization.data(withJSONObject:["status":"PASS","checks":checks],options:[.prettyPrinted,.sortedKeys]),as:UTF8.self));exit(0)
+        } catch {fputs("Update tests failed: \(error)\n",stderr);exit(1)}
+    }
+    application.run()
 }
 if CommandLine.arguments.contains("--permission-diagnostics") {
     print("screen=\(CGPreflightScreenCaptureAccess()) postEvent=\(CGPreflightPostEventAccess()) accessibility=\(AXIsProcessTrusted())")

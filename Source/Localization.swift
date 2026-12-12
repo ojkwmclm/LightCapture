@@ -11,6 +11,15 @@ enum Localizer {
         }
     }
     static let english: [String:String] = [
+        "检查更新…":"Check for Updates…",
+        "更新设置":"Update Settings",
+        "启动时自动检查更新":"Automatically Check at Launch",
+        "自动下载并在退出时安装":"Download Automatically and Install on Quit",
+        "安装已下载更新并重新启动…":"Install Downloaded Update and Restart…",
+        "安装更新并重新启动？":"Install Update and Restart?",
+        "编辑器中有图片。请先保存需要保留的内容；继续将关闭当前图片并重新启动应用。":"The editor contains an image. Save anything you want to keep first. Continuing will close the image and restart the app.",
+        "安装并重新启动":"Install and Restart",
+        "请在截图、录屏或对话框结束后检查更新。":"Check for updates after capture, recording or the current dialog finishes.",
         "语言":"Language",
         "跟随系统":"System Default",
         "截图已取消":"Capture cancelled",
@@ -241,7 +250,6 @@ enum Localizer {
         "请选择视频文件保存位置":"Choose where to save the video",
         "贴图":"Pin",
         "LightCapture":"LightCapture",
-        "LightCapture 0.6.43":"LightCapture 0.6.43",
         "LightCapture · 参考贴图":"LightCapture · Pinned Image",
         "LightCapture · 图片编辑器":"LightCapture · Image Editor",
         "LightCapture · 屏幕录制":"LightCapture · Screen Recording",
