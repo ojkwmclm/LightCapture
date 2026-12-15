@@ -72,7 +72,7 @@ final class UpdateController: NSObject, SPUUpdaterDelegate {
 extension App {
     func updateSettingsMenuItem()->NSMenuItem {
         let root=NSMenuItem(title:L("更新设置"),action:nil,keyEquivalent:"");let menu=NSMenu()
-        menu.addItem(menuItem(L("启动时自动检查更新"),#selector(toggleUpdateChecks)))
+        menu.addItem(menuItem(L("自动检查更新"),#selector(toggleUpdateChecks)))
         menu.addItem(menuItem(L("自动下载并在退出时安装"),#selector(toggleUpdateDownloads)))
         menu.addItem(.separator())
         menu.addItem(menuItem(L("安装已下载更新并重新启动…"),#selector(installDownloadedUpdate)))

@@ -13,7 +13,7 @@ enum Localizer {
     static let english: [String:String] = [
         "检查更新…":"Check for Updates…",
         "更新设置":"Update Settings",
-        "启动时自动检查更新":"Automatically Check at Launch",
+        "自动检查更新":"Automatically Check for Updates",
         "自动下载并在退出时安装":"Download Automatically and Install on Quit",
         "安装已下载更新并重新启动…":"Install Downloaded Update and Restart…",
         "安装更新并重新启动？":"Install Update and Restart?",
