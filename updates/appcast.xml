@@ -5,8 +5,17 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <title>LightCapture Updates</title>
     <link>https://github.com/ojkwmclm/LightCapture/releases</link>
     <description>Signed stable updates for LightCapture.</description>
+    <item>
+      <title>LightCapture 0.6.45</title>
+      <pubDate>Tue, 15 Dec 2026 03:20:42 +0000</pubDate>
+      <sparkle:version>64</sparkle:version>
+      <sparkle:shortVersionString>0.6.45</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
+      <description>LightCapture 0.6.45 — 更新说明 / Release notes: https://github.com/ojkwmclm/LightCapture/releases/tag/v0.6.45</description>
+      <enclosure url="https://github.com/ojkwmclm/LightCapture/releases/download/v0.6.45/LightCapture-v0.6.45-macOS-arm64.zip" length="3205419" type="application/octet-stream" sparkle:edSignature="2a1nTismU2cQcRDWP75X9O/bO09zsAr3MVqGxDE2JrxJKGOikqvyW5LKj0BAYDnKSYv00dxAryGkGy+5fVDlBw=="></enclosure>
+    </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: yrWaqHVw8D+OKlzXssVcjG3o2zGgB/OE8Ilq9yNxN/oYjxF0X625dKgZ/GpeatgoCW9HB5qOIfWA11qDT9+/Cw==
-length: 588
+edSignature: MgUdT0y+80FXQ6MOlL0yXxb5/UqQVhkzGPOdDq3/79p28JOVq0s7hI6kQQuVzsFidAgC7qppuqdMS7Dd4JzZBA==
+length: 1344
 -->

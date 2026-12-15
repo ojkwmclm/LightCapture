@@ -39,7 +39,9 @@ A separate copy of the actual LightCapture application, using the production upd
 
 The final build also passes 57 self-tests, 16 recording/process reliability groups and five update guard/configuration groups. A signed 0.6.45 archive, feed and checksums have been prepared locally. See [the structured acceptance record](update-validation-v0.6.45.json).
 
-**Publication remains pending:** no commit, push, GitHub Release or live production-feed acceptance is implied. The production feed remains a signed empty feed until release publication. Clients without an updater require manual installation of their first updater-enabled release.
+## Publication (2026-12-15)
+
+Version 0.6.45 is published as [the latest GitHub Release](https://github.com/ojkwmclm/LightCapture/releases/tag/v0.6.45), with the signed archive, portable SHA256SUMS and signed appcast. The public archive was downloaded again and matched the prepared bytes, SHA256 checksum and Ed25519 signature. The production feed now advertises build 64 after the archive became publicly available. Local installation/relaunch acceptance remains the evidence described above; a complete old-to-new installation using the production GitHub endpoint has not been separately exercised. Clients without an updater require manual installation of their first updater-enabled release.
 
 ## Validation
 
