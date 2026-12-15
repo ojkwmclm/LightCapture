@@ -35,5 +35,5 @@ E.indent(rss);E.ElementTree(rss).write(out/'appcast.xml',encoding='utf-8',xml_de
 PY
 "$dep/bin/sign_update" --account "$account" "$out/appcast.xml" >/dev/null
 "$dep/bin/sign_update" --account "$account" --verify "$out/appcast.xml"
-shasum -a 256 "$archive" > "$out/SHA256SUMS"
+(cd "$out"; shasum -a 256 "${archive:t}" > SHA256SUMS)
 print -r -- "Prepared (not published): $out"
