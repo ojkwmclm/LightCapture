@@ -4,6 +4,10 @@ A compact screenshot, annotation and recording utility written in Swift / AppKit
 
 [简体中文](README.md) · [Download v0.6.29](https://github.com/ojkwmclm/LightCapture/releases/tag/v0.6.29)
 
+## License
+
+LightCapture is licensed under the [GNU General Public License version 3](LICENSE) only (`GPL-3.0-only`). Sparkle and other third-party components retain their own licenses. See [third-party notices](THIRD_PARTY_NOTICES.md).
+
 ## Features
 
 - Floating capture bar with clipboard import, window/region/primary-display capture, recording and editor controls.

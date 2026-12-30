@@ -39,6 +39,7 @@ with open(p,'wb') as f:plistlib.dump(d,f)
 PYCONFIG
 mkdir -p "$APP/Contents/Frameworks"
 ditto "$SPARKLE_DIR/Sparkle.framework" "$APP/Contents/Frameworks/Sparkle.framework"
+cp LICENSE "$APP/Contents/Resources/LightCapture-LICENSE.txt"
 cp .build/sparkle/2.10.1/LICENSE "$APP/Contents/Resources/Sparkle-LICENSE.txt"
 cp -R Assets/en.lproj Assets/zh-Hans.lproj "$APP/Contents/Resources/"
 cp Assets/LightCapture.icns "$APP/Contents/Resources/LightCapture.icns"

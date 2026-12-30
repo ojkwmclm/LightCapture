@@ -6,6 +6,10 @@
 
 [English](README.en.md) · [下载 v0.6.29](https://github.com/ojkwmclm/LightCapture/releases/tag/v0.6.29)
 
+## 开源协议
+
+LightCapture 采用 [GNU 通用公共许可证第 3 版](LICENSE)（仅限第 3 版，`GPL-3.0-only`）。Sparkle 等第三方组件保留各自的许可证，详见[第三方声明](THIRD_PARTY_NOTICES.md)。
+
 ## 功能
 
 - 紧凑置顶捕获栏：剪贴板导入、窗口／矩形区域／全屏／滚动截图、录屏、打开图片和编辑器。
